@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vinted PL Cluster · Аналитика рынка</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e0f12' stroke='%236fd8e8' stroke-width='3'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%236fd8e8' font-family='sans-serif' font-weight='800' font-size='34'%3EV%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0c0e;
+      --surface: #0e0f12;
+      --surface-2: #14161b;
+      --surface-3: #1b1e25;
+      --border: #1e2128;
+      --border-hi: #2b303b;
+      --text: #eef0f4;
+      --muted: #8b92a1;
+      --dim: #5e6472;
+      --accent: #6fd8e8;
+      --accent-dim: rgba(111, 216, 232, 0.14);
+      --coral: #e0857a;
+      --coral-dim: rgba(224, 133, 122, 0.14);
+      --green: #6ee7b7;
+      --green-dim: rgba(110, 231, 183, 0.13);
+      --amber: #f6c177;
+      --radius: 12px;
+      --font-display: 'Syne', 'Inter', sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *::-webkit-scrollbar { width: 8px; height: 8px; }
+    *::-webkit-scrollbar-track { background: var(--bg); }
+    *::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 6px; }
+    *::-webkit-scrollbar-thumb:hover { background: #3c4353; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 20px 24px 64px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .brand-block { display: flex; align-items: center; gap: 14px; }
+    .logo-mark {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-dim), var(--surface-3));
+      border: 1px solid var(--accent);
+      display: grid; place-items: center;
+      font-family: var(--font-display); font-weight: 800; color: var(--accent); font-size: 17px;
+    }
+    .title-main { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { font-size: 12px; color: var(--muted); font-family: var(--font-mono); margin-top: 2px; }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .dot.err { background: var(--coral); box-shadow: 0 0 8px var(--coral); }
+    .dot.pulse { animation: pulse 1.2s infinite; background: var(--accent); }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+    .btn {
+      appearance: none; border: 1px solid var(--border-hi); background: var(--surface-2);
+      color: var(--text); font-family: var(--font-sans); font-size: 13px; font-weight: 500;
+      padding: 7px 13px; border-radius: 9px; cursor: pointer; transition: all .15s ease;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent-dim); border-color: rgba(111, 216, 232, 0.45); color: var(--accent);
+    }
+    .btn-primary:hover { background: rgba(111, 216, 232, 0.22); }
+
+    /* Nav tabs */
+    .tabs {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 14px; margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      appearance: none; background: transparent; border: 1px solid transparent;
+      color: var(--muted); padding: 8px 14px; border-radius: 9px; cursor: pointer;
+      font-size: 13.5px; font-weight: 500; white-space: nowrap; transition: all .15s ease;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--surface-2); }
+    .tab-btn.active {
+      background: var(--surface-2); color: var(--accent); border-color: rgba(111, 216, 232, 0.35);
+    }
+
+    /* Filter bar */
+    .filters {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      padding: 12px 14px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 18px;
+    }
+    .filters select, .filters input {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border-hi);
+      border-radius: 8px; padding: 7px 11px; font-size: 13px; outline: none;
+    }
+    .filters select:focus, .filters input:focus { border-color: var(--accent); }
+    .filters input[type="search"] { min-width: 190px; flex: 1; max-width: 280px; }
+    .filters label.chk {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer;
+    }
+
+    .curr-toggle {
+      display: inline-flex; border: 1px solid var(--border-hi); border-radius: 8px; overflow: hidden; margin-left: auto;
+    }
+    .curr-toggle button {
+      border: none; background: var(--surface-2); color: var(--muted); padding: 6px 10px;
+      font-family: var(--font-mono); font-size: 12px; cursor: pointer;
+    }
+    .curr-toggle button.active { background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-family: var(--font-mono); }
+    .kpi-val {
+      font-family: var(--font-mono); font-size: 23px; font-weight: 600;
+      margin-top: 6px; font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub { font-size: 11.5px; color: var(--dim); margin-top: 4px; }
+
+    /* Overview 2-col layout */
+    .overview-cols { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 980px) { .overview-cols { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .panel-head {
+      padding: 13px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .panel-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+    .panel-note { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+
+    /* Data table */
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th {
+      text-align: left; padding: 10px 14px; font-family: var(--font-mono); font-size: 11px;
+      text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      white-space: nowrap;
+    }
+    td { padding: 10px 14px; border-bottom: 1px solid rgba(30, 33, 40, 0.7); vertical-align: middle; }
+    tbody tr { transition: background .12s ease; cursor: pointer; }
+    tbody tr:hover { background: var(--surface-2); }
+    .mono { font-family: var(--font-mono); }
+    .num-accent { color: var(--accent); font-family: var(--font-mono); font-weight: 600; }
+    .num-green { color: var(--green); font-family: var(--font-mono); font-weight: 600; }
+    .num-coral { color: var(--coral); font-family: var(--font-mono); font-weight: 600; }
+
+    .pill {
+      display: inline-block; padding: 2px 7px; border-radius: 6px;
+      font-family: var(--font-mono); font-size: 11px;
+      background: var(--surface-3); color: var(--muted); border: 1px solid var(--border-hi);
+    }
+    .pill.sold { background: var(--green-dim); color: var(--green); border-color: rgba(110, 231, 183, 0.3); }
+    .pill.cut { background: var(--coral-dim); color: var(--coral); border-color: rgba(224, 133, 122, 0.35); }
+    .pill.cyan { background: var(--accent-dim); color: var(--accent); border-color: rgba(111, 216, 232, 0.35); }
+
+    /* Item Feed Grid */
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 14px;
+    }
+    .item-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; display: flex; flex-direction: column; transition: border-color .15s ease, transform .15s ease;
+    }
+    .item-card:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+    .item-thumb {
+      position: relative; aspect-ratio: 4 / 4.4; background: var(--surface-2); overflow: hidden;
+    }
+    .item-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .badge-tl {
+      position: absolute; top: 8px; left: 8px; background: rgba(11, 12, 14, 0.85);
+      backdrop-filter: blur(6px); border: 1px solid var(--border-hi);
+      padding: 3px 7px; border-radius: 6px; font-family: var(--font-mono); font-size: 11px;
+    }
+    .badge-tr {
+      position: absolute; top: 8px; right: 8px; background: rgba(11, 12, 14, 0.85);
+      backdrop-filter: blur(6px); border: 1px solid rgba(111, 216, 232, 0.4); color: var(--accent);
+      padding: 3px 7px; border-radius: 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+    }
+    .item-body { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .item-brand { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); text-transform: uppercase; letter-spacing: .03em; }
+    .item-title {
+      font-size: 13px; font-weight: 500; color: var(--text);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .item-meta { font-size: 11.5px; color: var(--muted); }
+    .item-foot {
+      margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border);
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    }
+    .item-price { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--text); }
+    .item-link {
+      font-size: 12px; color: var(--accent); text-decoration: none; font-family: var(--font-mono);
+    }
+    .item-link:hover { text-decoration: underline; }
+
+    /* Country list chips */
+    .country-list { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .country-row {
+      display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .country-row:hover { border-color: var(--accent); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(6, 7, 9, 0.8); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 90;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 900px; max-height: 88vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border-hi); border-radius: 16px;
+      padding: 22px; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+    }
+    .modal-top {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .modal-close {
+      background: var(--surface-2); border: 1px solid var(--border-hi); color: var(--text);
+      border-radius: 8px; padding: 6px 10px; cursor: pointer; font-family: var(--font-mono);
+    }
+
+    .empty {
+      padding: 46px 20px; text-align: center; color: var(--muted);
+      background: var(--surface); border: 1px dashed var(--border-hi); border-radius: var(--radius);
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand-block">
+      <div class="logo-mark">V</div>
+      <div>
+        <div class="title-main">Vinted PL · Рыночный радар</div>
+        <div class="subtitle" id="subBanner">Польский кластер (13 стран) · Локальная база macOS · 127.0.0.1</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="status-pill"><span class="dot" id="statusDot"></span><span id="statusText">Загрузка...</span></div>
+      <button class="btn btn-primary" id="btnCollectQuick" onclick="triggerCollect('quick')">Быстрый сбор</button>
+      <button class="btn" id="btnCollectFull" onclick="triggerCollect('full')">Полный сбор</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabsBar">
+    <button class="tab-btn active" data-tab="overview">Обзор и Топ бренды</button>
+    <button class="tab-btn" data-tab="grid">Рейтинг (Срезы)</button>
+    <button class="tab-btn" data-tab="hot">Большой спрос</button>
+    <button class="tab-btn" data-tab="fast">Быстрый оборот (Продано)</button>
+    <button class="tab-btn" data-tab="reco">Снайпер / Сделки</button>
+    <button class="tab-btn" data-tab="spread">Разница цен (Кластер)</button>
+  </nav>
+
+  <div class="filters" id="filterBar">
+    <select id="fCountry"><option value="ALL">🌍 Весь польский кластер</option></select>
+    <select id="fGroup">
+      <option value="all">Все разделы</option>
+      <option value="men">Мужское</option>
+      <option value="women">Женское</option>
+      <option value="kids">Детское</option>
+      <option value="sport">Спорт</option>
+    </select>
+    <select id="fBucket"><option value="all">Все категории</option></select>
+    <input type="search" id="fSearch" placeholder="Бренд (Nike, Carhartt, Zara...)" />
+    <select id="fSort">
+      <option value="score">Сортировка: Скор</option>
+      <option value="volume">Сортировка: Объём</option>
+      <option value="fav_per_h">Сортировка: ❤️/час</option>
+      <option value="sell_through">Сортировка: Sell-Through</option>
+      <option value="median_desc">Медиана (дороже)</option>
+      <option value="median_asc">Медиана (дешевле)</option>
+      <option value="trend">Тренд 3д/7д</option>
+    </select>
+    <label class="chk" id="lblCut" style="display:none;"><input type="checkbox" id="fCut" /> Только со снижением цены</label>
+    <div class="curr-toggle">
+      <button class="active" data-curr="PLN" onclick="setCurrency('PLN')">PLN</button>
+      <button data-curr="EUR" onclick="setCurrency('EUR')">EUR</button>
+    </div>
+  </div>
+
+  <main id="contentArea"></main>
+</div>
+
+<div class="modal-backdrop" id="sliceModal" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-top">
+      <div>
+        <div class="title-main" id="modalTitle">Срез</div>
+        <div class="subtitle" id="modalSub"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕ Закрыть</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const state = {
+  tab: 'overview',
+  currency: 'PLN',
+  meta: null,
+  timer: null,
+};
+
+function esc(val) {
+  return String(val ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function fmtMoney(pln, eur) {
+  if (pln == null) return '—';
+  if (state.currency === 'EUR') {
+    const val = eur != null ? eur : (pln / ((state.meta?.fx_rates?.EUR) || 4.30));
+    return `${Number(val).toFixed(1)} €`;
+  }
+  return `${Number(pln).toFixed(0)} zł`;
+}
+
+function fmtAge(hours) {
+  if (hours == null) return '—';
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} мин`;
+  if (hours < 48) return `${hours.toFixed(1)} ч`;
+  return `${(hours / 24).toFixed(1)} д`;
+}
+
+function flagOf(cc) {
+  if (!cc || cc === '??') return '🌐';
+  return state.meta?.cluster_countries?.[cc]?.flag || cc;
+}
+
+function setCurrency(c) {
+  state.currency = c;
+  document.querySelectorAll('.curr-toggle button').forEach(b => b.classList.toggle('active', b.dataset.curr === c));
+  renderActiveTab();
+}
+
+async function fetchJson(url, opts) {
+  const res = await fetch(url, opts);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return await res.json();
+}
+
+async function loadMeta() {
+  const meta = await fetchJson('/api/meta');
+  state.meta = meta;
+
+  const fCountry = document.getElementById('fCountry');
+  const prevC = fCountry.value;
+  fCountry.innerHTML = '<option value="ALL">🌍 Весь польский кластер</option>' +
+    Object.entries(meta.cluster_countries).map(([k, v]) =>
+      `<option value="${k}">${v.flag} ${esc(v.name)} (${k})</option>`
+    ).join('');
+  if (prevC) fCountry.value = prevC;
+
+  const fBucket = document.getElementById('fBucket');
+  const prevB = fBucket.value;
+  fBucket.innerHTML = '<option value="all">Все категории</option>' +
+    meta.buckets.map(b => `<option value="${esc(b.slug)}">${esc(b.label)}</option>`).join('');
+  if (prevB) fBucket.value = prevB;
+
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  const btnQ = document.getElementById('btnCollectQuick');
+  const btnF = document.getElementById('btnCollectFull');
+
+  btnQ.disabled = meta.collect_running;
+  btnF.disabled = meta.collect_running;
+
+  if (meta.collect_running) {
+    dot.className = 'dot pulse';
+    txt.textContent = 'Идёт сбор данных...';
+    if (!state.timer) state.timer = setInterval(pollCollect, 3500);
+  } else if (meta.backoff_remaining_sec > 0) {
+    dot.className = 'dot warn';
+    txt.textContent = `Пауза анти-блок: ${Math.ceil(meta.backoff_remaining_sec / 60)} мин`;
+  } else if (meta.last_run) {
+    const lr = meta.last_run;
+    dot.className = lr.status === 'ok' ? 'dot' : 'dot err';
+    const dt = lr.finished_at ? new Date(lr.finished_at * 1000).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) : '—';
+    txt.textContent = lr.status === 'ok'
+      ? `Обновлено ${dt} · +${lr.items_new} новых / ${lr.items_sold} продано`
+      : `Статус: ${lr.status}`;
+  } else {
+    dot.className = 'dot warn';
+    txt.textContent = 'База пуста — запустите сбор';
+  }
+}
+
+async function pollCollect() {
+  await loadMeta();
+  if (!state.meta.collect_running) {
+    clearInterval(state.timer);
+    state.timer = null;
+    renderActiveTab();
+  }
+}
+
+async function triggerCollect(mode) {
+  const res = await fetchJson(`/api/collect?mode=${mode}`, { method: 'POST' });
+  await loadMeta();
+  if (res.started && !state.timer) {
+    state.timer = setInterval(pollCollect, 3500);
+  }
+}
+
+function getFilters() {
+  return {
+    country: document.getElementById('fCountry').value,
+    group: document.getElementById('fGroup').value,
+    bucket: document.getElementById('fBucket').value,
+    q: document.getElementById('fSearch').value.trim(),
+    sort: document.getElementById('fSort').value,
+    cut: document.getElementById('fCut').checked,
+  };
+}
+
+async function renderOverview(el) {
+  const data = await fetchJson('/api/overview');
+  const t = data.totals || {};
+  const kpis = `
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Всего в базе</div>
+        <div class="kpi-val">${t.total_items || 0}</div>
+        <div class="kpi-sub">Уникальных лотов PL-кластера</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Активно сейчас</div>
+        <div class="kpi-val" style="color:var(--accent)">${t.active_items || 0}</div>
+        <div class="kpi-sub">Бронь: ${t.reserved_items || 0}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Подтверждено продано</div>
+        <div class="kpi-val" style="color:var(--green)">${t.sold_items || 0}</div>
+        <div class="kpi-sub">Удалённых (без учета): ${t.vanished_items || 0}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Брендов / Продавцов</div>
+        <div class="kpi-val">${t.unique_brands || 0} <span style="font-size:15px;color:var(--muted)">/ ${t.unique_sellers || 0}</span></div>
+        <div class="kpi-sub">1 EUR ≈ ${(data.fx_rates?.EUR || 4.30).toFixed(2)} PLN</div>
+      </div>
+    </div>
+  `;
+
+  const topBrandRows = (data.top_brands || []).map((r, i) => `
+    <tr class="js-open-slice" data-brand="${esc(r.brand)}" data-country="ALL" data-group="all" data-bucket="all">
+      <td class="mono" style="color:var(--dim)">${i + 1}</td>
+      <td><strong>${esc(r.brand)}</strong></td>
+      <td class="mono">${r.total_items}</td>
+      <td class="num-green">${r.sold_count}</td>
+      <td class="num-accent">${r.avg_fav_per_h}/ч</td>
+      <td class="mono">${fmtMoney(r.median_price_pln, r.median_price_eur)}</td>
+      <td class="mono" style="color:var(--muted)">${fmtMoney(r.popular_lo_pln)} – ${fmtMoney(r.popular_hi_pln)}</td>
+      <td>${r.pct_3d != null ? `<span class="pill sold">${r.pct_3d}%</span>` : '<span class="pill">копится 72ч</span>'}</td>
+    </tr>
+  `).join('');
+
+  const countryChips = (data.countries || []).length
+    ? data.countries.map(c => `
+      <div class="country-row js-filter-country" data-country="${esc(c.country_code)}">
+        <div>${esc(c.flag)} <strong>${esc(c.name)}</strong> <span class="mono" style="color:var(--dim)">(${esc(c.country_code)})</span></div>
+        <div class="mono" style="color:var(--muted)">${fmtMoney(c.avg_price_pln, c.avg_price_eur)} ср.</div>
+        <div class="pill cyan">${c.item_count} шт</div>
+      </div>
+    `).join('')
+    : '<div class="panel-note" style="padding:14px;">Профили продавцов обогащаются при сборе — здесь появятся все страны кластера (PL, CZ, SE, SK, HU, RO...)</div>';
+
+  const catRows = (data.categories || []).map(c => `
+    <div class="country-row js-filter-cat" data-group="${esc(c.root_group)}" data-bucket="${esc(c.bucket_slug)}">
+      <div><strong>${esc(c.bucket_label)}</strong></div>
+      <div class="mono" style="color:var(--muted)">ср. ${fmtMoney(c.avg_price_pln)}</div>
+      <div class="pill">${c.total_count} шт · ${c.sold_count} про.</div>
+    </div>
+  `).join('');
+
+  el.innerHTML = `
+    ${kpis}
+    <div class="overview-cols">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Топ брендов по объёму и спросу (Весь кластер PL)</div>
+          <div class="panel-note">Клик по бренду → детальный срез</div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Бренд</th><th>Лотов</th><th>Продано</th><th>❤️/час</th><th>Медиана</th><th>Популяр. вилка</th><th>72ч %</th></tr>
+            </thead>
+            <tbody>${topBrandRows || '<tr><td colspan="8" style="color:var(--muted)">Пока мало срезов — нажмите «Быстрый сбор»</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Страны польского кластера</div>
+            <div class="panel-note">${(data.countries || []).length} активных</div>
+          </div>
+          <div class="country-list">${countryChips}</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Категории в сборе</div>
+            <div class="panel-note">Мужское / Женское / Спорт / Детское</div>
+          </div>
+          <div class="country-list">${catRows || '<div class="panel-note" style="padding:14px;">Нет данных по категориям</div>'}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function renderGrid(el) {
+  const f = getFilters();
+  const qs = new URLSearchParams({ country: f.country, group: f.group, bucket: f.bucket, q: f.q, sort: f.sort, limit: 150 });
+  const data = await fetchJson(`/api/grid?${qs}`);
+  if (!data.items.length) {
+    el.innerHTML = '<div class="empty">Нет срезов под выбранные фильтры (минимум 3 лота на срез). Попробуйте «Все разделы» или запустите сбор.</div>';
+    return;
+  }
+  const rows = data.items.map(r => `
+    <tr class="js-open-slice" data-brand="${esc(r.brand)}" data-country="${esc(r.country_scope)}" data-group="${esc(r.root_group)}" data-bucket="${esc(r.bucket_slug)}">
+      <td><strong>${esc(r.brand)}</strong></td>
+      <td><span class="pill">${esc(r.bucket_label)}</span></td>
+      <td class="mono">${r.active_count}</td>
+      <td class="num-green">${r.sold_count}</td>
+      <td class="mono">${Math.round(r.sell_through * 100)}%</td>
+      <td class="num-accent">${r.avg_fav_per_h}/ч</td>
+      <td class="mono"><strong>${fmtMoney(r.median_price_pln, r.median_price_eur)}</strong></td>
+      <td class="mono" style="color:var(--muted)">${fmtMoney(r.popular_lo_pln)} – ${fmtMoney(r.popular_hi_pln)}</td>
+      <td>${r.pct_3d != null ? `<span class="pill sold">${r.pct_3d}%</span>` : '<span class="pill">—</span>'}</td>
+      <td>${r.trend_pct != null ? `<span class="${r.trend_pct >= 0 ? 'num-green' : 'num-coral'}">${r.trend_pct > 0 ? '+' : ''}${r.trend_pct}%</span>` : '—'}</td>
+    </tr>
+  `).join('');
+
+  el.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Рейтинг срезов бренд × категория (${data.count})</div>
+        <div class="panel-note">Sell-through учитывает только confirmed_sold (удалённые 404 исключены)</div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Бренд</th><th>Категория</th><th>Актив</th><th>Продано</th><th>ST%</th><th>❤️/час</th><th>Медиана</th><th>Вилка Q25–Q75</th><th>72ч %</th><th>Тренд</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderItemCard(it) {
+  const fullUrl = it.url.startsWith('http') ? it.url : `https://www.vinted.pl${it.url}`;
+  const isSold = it.status === 'confirmed_sold';
+  const cutBadge = it.price_cut_pct > 0 ? `<span class="pill cut">-${Math.round(it.price_cut_pct)}%</span>` : '';
+  const discBadge = it.discount_vs_median_pct > 0 ? `<span class="pill sold">-${Math.round(it.discount_vs_median_pct)}% от мед.</span>` : '';
+  const statusTag = isSold ? '<span class="pill sold">ПРОДАНО</span>' : '';
+  return `
+    <div class="item-card">
+      <div class="item-thumb">
+        ${it.thumbnail_url ? `<img src="${esc(it.thumbnail_url)}" loading="lazy" alt="" />` : ''}
+        <div class="badge-tl">${flagOf(it.country_code)} ${esc(it.country_code)} · ${fmtAge(it.observed_h)}</div>
+        <div class="badge-tr">❤️ ${it.favourite_count} · ${it.fav_per_h}/ч</div>
+      </div>
+      <div class="item-body">
+        <div class="item-brand">${esc(it.brand)}</div>
+        <div class="item-title">${esc(it.title)}</div>
+        <div class="item-meta">${esc(it.bucket_label)}${it.size ? ` · ${esc(it.size)}` : ''}${it.condition ? ` · ${esc(it.condition)}` : ''}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">${statusTag}${cutBadge}${discBadge}</div>
+        <div class="item-foot">
+          <div>
+            <div class="item-price">${fmtMoney(it.price_pln, it.price_eur)}</div>
+            ${it.slice_median_pln ? `<div style="font-size:11px;color:var(--dim);font-family:var(--font-mono)">мед. ${fmtMoney(it.slice_median_pln)}</div>` : ''}
+          </div>
+          <a class="item-link" href="${esc(fullUrl)}" target="_blank" rel="noopener">Vinted ↗</a>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function renderFeed(el, kind) {
+  const f = getFilters();
+  const qs = new URLSearchParams({
+    country: f.country, group: f.group, bucket: f.bucket, brand: f.q, cut_only: f.cut, limit: 84
+  });
+  const data = await fetchJson(`/api/feed/${kind}?${qs}`);
+  if (!data.items.length) {
+    const hints = {
+      fast: 'Подтверждённых продаж (confirmed_sold) пока нет — они появляются после перепроверок через 3ч / 12ч / 24ч.',
+      hot: 'Активных лотов по этим фильтрам не найдено.',
+      reco: 'Подходящих недооценённых сделок (ниже 72% медианы) пока не найдено.'
+    };
+    el.innerHTML = `<div class="empty">${hints[kind]}</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="cards-grid">${data.items.map(renderItemCard).join('')}</div>`;
+}
+
+async function renderSpread(el) {
+  const f = getFilters();
+  const qs = new URLSearchParams({ group: f.group, bucket: f.bucket, q: f.q });
+  const data = await fetchJson(`/api/spread?${qs}`);
+  if (!data.items.length) {
+    el.innerHTML = '<div class="empty">Межстрановых спредов пока мало — нужно больше обогащённых продавцов из разных стран PL-кластера (CZ, SE, SK, HU...).</div>';
+    return;
+  }
+  const rows = data.items.map(r => `
+    <tr class="js-open-slice" data-brand="${esc(r.brand)}" data-country="ALL" data-group="${esc(r.root_group)}" data-bucket="${esc(r.bucket_slug)}">
+      <td><strong>${esc(r.brand)}</strong></td>
+      <td><span class="pill">${esc(r.bucket_label)}</span></td>
+      <td>${flagOf(r.cheap_country)} <strong>${esc(r.cheap_country)}</strong> <span class="mono" style="color:var(--green)">${fmtMoney(r.cheap_median_pln, r.cheap_median_eur)}</span> <span style="color:var(--dim)">(${r.cheap_sample})</span></td>
+      <td>${flagOf(r.expensive_country)} <strong>${esc(r.expensive_country)}</strong> <span class="mono" style="color:var(--coral)">${fmtMoney(r.expensive_median_pln, r.expensive_median_eur)}</span> <span style="color:var(--dim)">(${r.expensive_sample})</span></td>
+      <td class="num-accent">+${r.gap_pct}%</td>
+    </tr>
+  `).join('');
+
+  el.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Межстрановый арбитраж цен внутри PL-кластера</div>
+        <div class="panel-note">Сравнение медианных цен в странах с подтверждёнными продавцами</div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Бренд</th><th>Категория</th><th>Дешевле всего</th><th>Дороже всего</th><th>Разрыв</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+async function openSlice(brand, country, group, bucket) {
+  const modal = document.getElementById('sliceModal');
+  const qs = new URLSearchParams({ brand, country, group, bucket });
+  const data = await fetchJson(`/api/slice?${qs}`);
+  const s = data.slice || {};
+  document.getElementById('modalTitle').textContent = `${brand} · ${s.bucket_label || 'Срез'}`;
+  document.getElementById('modalSub').textContent = `Кластер: ${country} · Медиана ${fmtMoney(s.median_price_pln, s.median_price_eur)} · Популярная вилка ${fmtMoney(s.popular_lo_pln)} – ${fmtMoney(s.popular_hi_pln)}`;
+
+  const countryRows = (data.countries || []).map(c => `
+    <div class="country-row" style="cursor:default;">
+      <div>${esc(c.flag)} <strong>${esc(c.name)}</strong> (${esc(c.country_code)})</div>
+      <div class="mono">${fmtMoney(c.median_price_pln, c.median_price_eur)}</div>
+      <div class="pill">${c.count} шт · ${c.sold_count} про.</div>
+    </div>
+  `).join('');
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="kpi-grid" style="margin-bottom:14px;">
+      <div class="kpi-card"><div class="kpi-label">Медиана</div><div class="kpi-val">${fmtMoney(s.median_price_pln, s.median_price_eur)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Sell-Through</div><div class="kpi-val" style="color:var(--green)">${s.sell_through != null ? Math.round(s.sell_through * 100) + '%' : '—'}</div></div>
+      <div class="kpi-card"><div class="kpi-label">72ч когорта</div><div class="kpi-val">${s.pct_3d != null ? s.pct_3d + '%' : 'Копится'}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Спрос ❤️/час</div><div class="kpi-val" style="color:var(--accent)">${s.avg_fav_per_h ?? '—'}</div></div>
+    </div>
+    <h4 style="margin:10px 0 8px;font-family:var(--font-mono);color:var(--muted);font-size:12px;">ПО СТРАНАМ КЛАСТЕРА</h4>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-bottom:18px;">${countryRows}</div>
+    <h4 style="margin:10px 0 10px;font-family:var(--font-mono);color:var(--muted);font-size:12px;">ЛОТЫ В СРЕЗЕ (${data.items.length})</h4>
+    <div class="cards-grid">${data.items.map(renderItemCard).join('')}</div>
+  `;
+  modal.classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('sliceModal').classList.remove('open');
+}
+
+async function renderActiveTab() {
+  const el = document.getElementById('contentArea');
+  document.getElementById('lblCut').style.display = state.tab === 'hot' ? 'inline-flex' : 'none';
+  try {
+    if (state.tab === 'overview') await renderOverview(el);
+    else if (state.tab === 'grid') await renderGrid(el);
+    else if (state.tab === 'spread') await renderSpread(el);
+    else await renderFeed(el, state.tab);
+  } catch (err) {
+    el.innerHTML = `<div class="empty">Ошибка загрузки: ${esc(err.message)}</div>`;
+  }
+}
+
+function switchTab(tabName) {
+  state.tab = tabName;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+  renderActiveTab();
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+['fCountry', 'fGroup', 'fBucket', 'fSort', 'fCut'].forEach(id => {
+  document.getElementById(id).addEventListener('change', renderActiveTab);
+});
+let searchDebounce = null;
+document.getElementById('fSearch').addEventListener('input', () => {
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(renderActiveTab, 220);
+});
+
+document.getElementById('contentArea').addEventListener('click', (e) => {
+  const sliceEl = e.target.closest('.js-open-slice');
+  if (sliceEl) {
+    openSlice(sliceEl.dataset.brand, sliceEl.dataset.country, sliceEl.dataset.group, sliceEl.dataset.bucket);
+    return;
+  }
+  const cEl = e.target.closest('.js-filter-country');
+  if (cEl) {
+    document.getElementById('fCountry').value = cEl.dataset.country;
+    switchTab('hot');
+    return;
+  }
+  const catEl = e.target.closest('.js-filter-cat');
+  if (catEl) {
+    document.getElementById('fGroup').value = catEl.dataset.group;
+    document.getElementById('fBucket').value = catEl.dataset.bucket;
+    switchTab('grid');
+  }
+});
+
+(async () => {
+  await loadMeta();
+  await renderActiveTab();
+})();
+</script>
+</body>
+</html>
